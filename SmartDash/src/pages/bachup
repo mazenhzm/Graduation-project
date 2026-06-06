@@ -1,0 +1,372 @@
+import React, { useEffect, useState } from 'react';
+import { Hourglass, Snowflake, RefreshCcw, Loader2 } from 'lucide-react';
+import { alertService } from '../services/dataService';
+
+const DeadStock = () => {
+  const [alerts, setAlerts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await alertService.getDeadStockAlerts();
+        setAlerts(data);
+      } catch (error) {
+        console.error("Failed to fetch deadstock alerts", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  if (loading) return (
+    <div className="flex flex-col h-[60vh] items-center justify-center text-slate-500 gap-4">
+      <Loader2 className="animate-spin text-cyan-500" size={48} />
+      <p className="font-bold">Identifying Frozen Capital...</p>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6 animate-in slide-in-from-bottom duration-700">
+      <div>
+        <h1 className="text-2xl font-black text-slate-900 flex items-center gap-3">
+          <Snowflake className="text-cyan-400" /> Dead Stock Analysis
+        </h1>
+        <p className="text-slate-500 font-medium text-sm">Identifying frozen capital and slow-moving inventory.</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {alerts.map((item) => (
+          <div key={item.id} className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm relative overflow-hidden group">
+            <div className="absolute -top-4 -right-4 p-4 opacity-5 group-hover:rotate-12 transition-transform">
+              <Hourglass size={120} />
+            </div>
+            
+            <h3 className="text-xl font-black text-slate-800 mb-2">{item.name}</h3>
+            <div className="flex items-center gap-2 mb-6">
+              <span className="bg-slate-100 text-slate-600 text-[10px] font-black px-2 py-1 rounded">Last Sale: {item.lastSale}</span>
+              <span className="bg-cyan-50 text-cyan-600 text-[10px] font-black px-2 py-1 rounded font-mono">Value: {item.capitalLocked}</span>
+            </div>
+
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 mb-6 relative z-10">
+              <p className="text-[10px] font-black text-cyan-600 uppercase mb-2">AI Recovery Strategy</p>
+              <p className="text-sm font-bold text-slate-700 leading-relaxed">{item.decision}</p>
+            </div>
+
+            <button className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 hover:bg-cyan-600 transition-colors relative z-10">
+              <RefreshCcw size={16} /> Re-stock Strategy
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default DeadStock;
+
+
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { LayoutDashboard, Trash2, PackageSearch, Hourglass } from 'lucide-react';
+import { jwtDecode } from 'jwt-decode';
+
+const Navbar = () => {
+  const token = localStorage.getItem('token');
+  let userPermissions = [];
+  
+  if (token) {
+      const decoded = jwtDecode(token);
+      userPermissions = decoded.permission || [];
+  }
+
+  // التحقق هل المستخدم "آدمن" ليظهر له خيار إدارة الصلاحيات
+  const isAdmin = userPermissions.includes('MANAGE_USERS');
+
+  const handleLogout = () => {
+    // 1. مسح التوكين وبيانات المستخدم من ذاكرة المتصفح
+    localStorage.removeItem('token');
+    localStorage.removeItem('username');
+
+    // 2. توجيه المستخدم فوراً إلى صفحة تسجيل الدخول
+    window.location.href = '/login'; 
+};
+  
+  // دالة لمعرفة الصفحة النشطة وتلوين الرابط الخاص بها
+  const isActive = (path) => location.pathname === path ? 'text-cyan-400' : 'text-slate-300 hover:text-white';
+
+  return (
+    <nav className="bg-slate-900 border-b border-slate-800 sticky top-0 z-50">
+      <div className="max-w-7xl mx-auto px-6">
+        <div className="flex justify-between items-center h-16">
+          
+          {/* Logo */}
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-gradient-to-br from-cyan-400 to-indigo-600 rounded-lg shadow-lg shadow-cyan-500/20"></div>
+            <span className="text-xl font-extrabold tracking-tight text-white">
+              SMART<span className="text-cyan-400">RETAIL</span>
+            </span>
+          </div>
+
+          {/* Navigation Links VIEW_SHORTAGE(English Only) */}
+          <div className="hidden md:flex items-center space-x-8 font-medium text-sm">
+          {userPermissions.includes('MANAGE_USERS') &&
+            <Link to="/Dashboard" className={`flex items-center gap-2 transition-colors ${isActive('/')}`}>
+              <LayoutDashboard size={18} /> Dashboard
+            </Link>}
+            {userPermissions.includes('VIEW_WASTE') &&
+            <Link to="/waste" className={`flex items-center gap-2 transition-colors ${isActive('/waste')}`}>
+              <Trash2 size={18} /> Waste Alerts
+            </Link>}
+            {userPermissions.includes('VIEW_WASTE') &&
+            <Link to="/shortage" className={`flex items-center gap-2 transition-colors ${isActive('/shortage')}`}>
+              <PackageSearch size={18} /> Shortage
+            </Link>}
+            {userPermissions.includes('MANAGE_USERS') &&
+            <Link to="/deadstock" className={`flex items-center gap-2 transition-colors ${isActive('/deadstock')}`}>
+              <Hourglass size={18} /> Dead Stock
+            </Link>}
+          </div>
+
+          {/* User Profile / Status */}
+          <div className="flex items-center gap-4">
+            <div className="text-right hidden sm:block">
+              <p className="text-xs text-slate-400 uppercase font-bold">AI Status</p>
+              <p className="text-xs text-green-400 flex items-center gap-1">● Connected</p>
+            </div>
+            <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-white font-bold shadow-inner">
+              M
+            </div>
+            {isAdmin && (
+                <div className="relative group ml-4">
+                    <button className="bg-blue-600 p-2 rounded-lg text-xs font-bold text-white hover:bg-blue-700 transition-all">
+                        SETTINGS
+                    </button>
+                    <div className="absolute right-0 hidden group-hover:block bg-white shadow-xl rounded-xl p-2 w-48 border border-slate-100 mt-2">
+                        <Link to="/AssignPermissions" className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg">
+                            Assign Permissions
+                        </Link>
+                        <button onClick={handleLogout} className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg">
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            )}
+          </div>
+
+        </div>
+      </div>
+    </nav>
+  );
+};
+
+export default Navbar;
+
+import React, { useEffect, useState } from 'react';
+import { 
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
+  Line 
+} from 'recharts';
+import { TrendingUp, ShieldCheck, Activity, Loader2 } from 'lucide-react';
+import { dashboardService } from '../services/dataService';
+
+const Dashboard = () => {
+  // 1. تعريف حالات البيانات
+  const [chartData, setChartData] = useState([]);
+  const [stats, setStats] = useState({ 
+    totalSales: 0, 
+    accuracy: 0, 
+    activeAlerts: 0, 
+    growth: 0 
+  });
+  const [loading, setLoading] = useState(true);
+
+  // 2. جلب البيانات من الـ API عند تشغيل الصفحة
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const [analytics, summary] = await Promise.all([
+          dashboardService.getAnalytics(),
+          dashboardService.getStats()
+        ]);
+        setChartData(analytics);
+        setStats(summary);
+      } catch (error) {
+        console.error("Error loading dashboard data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  // 3. شاشة التحميل (تظهر حتى تكتمل البيانات)
+  if (loading) {
+    return (
+      <div className="flex flex-col h-[60vh] items-center justify-center text-slate-500 gap-4">
+        <Loader2 className="animate-spin text-indigo-600" size={48} />
+        <p className="font-bold animate-pulse">Syncing with AI Engine...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-700">
+      
+      {/* Header Section */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Executive Dashboard</h1>
+          <p className="text-slate-500 font-medium">Real-time sales tracking & AI demand forecasting.</p>
+        </div>
+        <div className="flex items-center gap-3 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+          <div className="bg-green-100 text-green-600 p-2 rounded-xl">
+            <ShieldCheck size={20} />
+          </div>
+          <div className="pr-4">
+            <p className="text-xs text-slate-400 font-bold uppercase">System Status</p>
+            <p className="text-sm font-bold text-slate-700">AI Engine Active</p>
+          </div>
+        </div>
+      </div>
+
+      {/* KPI Cards (Top Stats) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Total Sales Card */}
+        <div className="bg-gradient-to-br from-indigo-600 to-indigo-700 p-6 rounded-3xl text-white shadow-xl shadow-indigo-200">
+          <p className="text-indigo-100 text-sm font-semibold opacity-80">Total Last Week Sales</p>
+          <div className="flex items-end gap-2 mt-2">
+            <h2 className="text-4xl font-black">${stats.totalSales.toLocaleString()}</h2>
+            <span className="text-indigo-200 text-sm mb-1 font-bold">+{stats.growth}% ↑</span>
+          </div>
+        </div>
+
+        {/* AI Accuracy Card */}
+        <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+          <p className="text-slate-400 text-sm font-bold uppercase tracking-wider">AI Prediction Accuracy</p>
+          <div className="flex items-center gap-4 mt-3">
+            <div className="flex-1 bg-slate-100 h-3 rounded-full overflow-hidden">
+              <div 
+                className="bg-cyan-500 h-full transition-all duration-1000 shadow-[0_0_10px_rgba(34,211,238,0.5)]"
+                style={{ width: `${stats.accuracy}%` }}
+              ></div>
+            </div>
+            <span className="text-slate-700 font-black text-xl">{stats.accuracy}%</span>
+          </div>
+        </div>
+
+        {/* Active Alerts Card */}
+        <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-5">
+          <div className="w-14 h-14 bg-cyan-50 rounded-2xl flex items-center justify-center text-cyan-600 shadow-inner">
+            <Activity size={28} />
+          </div>
+          <div>
+            <p className="text-slate-400 text-sm font-bold uppercase">Active Alerts</p>
+            <h2 className="text-2xl font-black text-slate-800">{stats.activeAlerts} Pending</h2>
+          </div>
+        </div>
+      </div>
+
+  
+  
+
+    </div>
+  );
+};
+
+export default Dashboard;
+
+import React, { useEffect, useState } from 'react';
+import { AlertTriangle, Tag, ArrowRightCircle, Loader2 } from 'lucide-react';
+import { alertService } from '../services/dataService';
+import axios from 'axios'; // أضف هذا السطر في أعلى الملف
+
+const WasteAlerts = () => {
+  const [alerts, setAlerts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await alertService.getWasteAlerts();
+        setAlerts(data);
+      } catch (error) {
+        console.error("Failed to fetch waste alerts", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const handleApply = async (item) => {
+    const decisionData = {
+        ProductId: item.productId,
+        DecisionType: "Price Optimization",
+        SuggestedAction: `Discount ${item.growthRate}%`,
+        AppliedAction: `Approved AI Suggestion`,
+        Justification: item.justification
+    };
+
+    try {
+        await axios.post('https://localhost:7234/api/Decisions/apply', decisionData);
+        alert("Decision Applied & Archived!");
+        // تحديث البيانات محلياً لإخفاء الزر
+        loadData(); 
+    } catch (error) {
+        console.error("Apply failed", error);
+    }
+};
+
+  if (loading) return (
+    <div className="flex flex-col h-[60vh] items-center justify-center text-slate-500 gap-4">
+      <Loader2 className="animate-spin text-orange-500" size={48} />
+      <p className="font-bold">Analyzing Expiry Dates...</p>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6 animate-in slide-in-from-bottom duration-700">
+      <div className="flex justify-between items-end">
+        <div>
+          <h1 className="text-2xl font-black text-slate-900">Waste Management</h1>
+          <p className="text-slate-500 font-medium text-sm">Products nearing expiration with AI liquidation plans.</p>
+        </div>
+        <span className="text-xs font-bold text-orange-500 bg-orange-50 px-3 py-1 rounded-full border border-orange-100">
+          {alerts.length} Items at Risk
+        </span>
+      </div>
+
+      <div className="grid gap-4">
+        {alerts.map((item) => (
+          <div key={item.id} className="bg-white border border-slate-100 p-6 rounded-[2rem] shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center gap-4 flex-1">
+              <div className={`p-4 rounded-2xl ${item.risk === 'Critical' ? 'bg-red-50 text-red-500' : 'bg-orange-50 text-orange-500'}`}>
+                <AlertTriangle size={24} />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-800 text-lg">{item.name}</h3>
+                <p className="text-sm text-slate-400">Expires on: <span className="text-slate-600 font-bold">{item.expiry}</span></p>
+              </div>
+            </div>
+
+            <div className="bg-slate-50 px-6 py-3 rounded-2xl border border-slate-100 min-w-[300px]">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Decision Support</p>
+              <p className="text-sm font-bold text-slate-700 mt-1 flex items-center gap-2">
+                <Tag size={16} className="text-indigo-500" /> {item.decision}
+              </p>
+            </div>
+
+            <button onClick={() => handleApply(item)} className="bg-slate-900 text-white px-6 py-3 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-indigo-600 transition-colors">
+              Execute Action <ArrowRightCircle size={18} />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default WasteAlerts;

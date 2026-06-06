@@ -1,0 +1,203 @@
+[
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.AIOrchestratorController",
+    "Method": "TriggerUpdate",
+    "RelativePath": "api/AIOrchestrator/trigger-full-update",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.AlertsController",
+    "Method": "GetDeadStock",
+    "RelativePath": "api/Alerts/deadstock",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.AlertsController",
+    "Method": "GetShortage",
+    "RelativePath": "api/Alerts/shortage",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.AlertsController",
+    "Method": "GetWaste",
+    "RelativePath": "api/Alerts/waste",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.AnalyticsController",
+    "Method": "GetDashboardV2",
+    "RelativePath": "api/Analytics/dashboard-intelligent-v2",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.AnalyticsController",
+    "Method": "GetLastWeekTotal",
+    "RelativePath": "api/Analytics/last-week-total",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.AnalyticsController",
+    "Method": "GetSalesForecast",
+    "RelativePath": "api/Analytics/sales-forecast",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.AnalyticsController",
+    "Method": "GetStats",
+    "RelativePath": "api/Analytics/stats",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.DecisionsController",
+    "Method": "ApplyDecision",
+    "RelativePath": "api/Decisions/apply",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "SmartDecisionAPI.DTOs.DecisionRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.DecisionsController",
+    "Method": "GetDecisionHistory",
+    "RelativePath": "api/Decisions/history",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.LoginController",
+    "Method": "Login",
+    "RelativePath": "api/Login/login",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "model",
+        "Type": "SmartDecisionAPI.Controllers.LoginModel",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ProductsController",
+    "Method": "GetAllProducts",
+    "RelativePath": "api/Products/all-products",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.UsersController",
+    "Method": "AssignRole",
+    "RelativePath": "api/Users/assign-role",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "model",
+        "Type": "SmartDecisionAPI.Controllers.UserRoleAssignment",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.UsersController",
+    "Method": "FindUser",
+    "RelativePath": "api/Users/find",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "email",
+        "Type": "System.String",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.UsersController",
+    "Method": "RevokeAccess",
+    "RelativePath": "api/Users/revoke-access/{userId}",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "SmartDecisionAPI.Controllers.WeatherForecastController",
+    "Method": "Get",
+    "RelativePath": "WeatherForecast",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": [
+      {
+        "Type": "System.Collections.Generic.IEnumerable\u00601[[SmartDecisionAPI.WeatherForecast, SmartDecisionAPI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+        "MediaTypes": [
+          "text/plain",
+          "application/json",
+          "text/json"
+        ],
+        "StatusCode": 200
+      }
+    ],
+    "EndpointName": "GetWeatherForecast"
+  }
+]

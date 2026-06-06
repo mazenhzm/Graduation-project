@@ -1,0 +1,190 @@
+pyodbc
+pandas
+prophet
+import pyodbc
+import pandas as pd
+import json
+from datetime import datetime, timedelta
+conn = None
+# 1. تحميل الإعدادات من ملف الـ C# (لضمان تطابق أسماء الجداول)
+with open(r'D:\SmartDecisionSystem\Backend_CSharp\SmartDecisionAPI\SmartDecisionAPI\appsettings.json', 'r', encoding='utf-8') as f:
+    config = json.load(f)
+
+# بدلاً من السطر القديم، استخدم هذا الكود للتأكد
+if 'ExternalSystemMapping' in config:
+    mapping = config['ExternalSystemMapping']
+else:
+    print("❌ خطأ: لم يتم العثور على قسم ExternalSystemMapping داخل الملف!")
+    print("الأقسام الموجودة في الملف هي:", list(config.keys()))
+    exit() # إيقاف التشغيل حتى نصلح الإعدادات
+# 1. تعريف المتغير في البداية لتجنب خطأ الـ Scope
+
+try:
+    # 1. جلب نص الاتصال الأساسي والتأكد أنه نص
+    raw_conn_str = str(config.get('ConnectionStrings', {}).get('DefaultConnection', ''))
+    
+    # 2. جلب الدرايفر والتأكد أنه نص
+    extras = config.get('ExternalSystemMapping', {}).get('PythonExtras', {})
+    db_driver = str(extras.get('Driver', '{ODBC Driver 17 for SQL Server}'))
+
+    if not raw_conn_str or raw_conn_str == "":
+        raise ValueError("نص الاتصال DefaultConnection فارغ!")
+
+    # 3. بناء نص الاتصال النهائي بصيغة نصوص واضحة
+    # استبدال True بـ yes لضمان توافق ODBC
+    full_conn_str = f"DRIVER={db_driver};{raw_conn_str}".replace('True', 'yes').replace('true', 'yes')
+
+    print(f"🔄 محاولة الاتصال باستخدام: {full_conn_str[:50]}...") # لطباعة بداية النص للتأكد
+    
+    conn = pyodbc.connect(full_conn_str)
+    print("✅ تم الاتصال بنجاح!")
+
+except Exception as e:
+    print(f"❌ خطأ في محرك الذكاء الاصطناعي: {e}")
+    exit()
+
+# 2. الآن عند استخدام conn هنا، سيكون متاحاً يقيناً
+if conn:
+    cursor = conn.cursor()    
+        
+    def run_ai_prediction():
+        try:
+            # الاتصال بقاعدة البيانات
+            conn = pyodbc.connect(conn)
+            
+            # 2. جلب أسماء الجداول والأعمدة من الـ Mapping
+            sales_table = mapping['Tables']['Sales']
+            p_id_col = mapping['Columns']['ProductId']
+            qty_col = mapping['Columns']['SaleQty']
+            date_col = mapping['Columns']['SaleDate']
+
+            # 3. سحب المبيعات التاريخية للتحليل
+            query = f"SELECT {p_id_col}, {qty_col}, {date_col} FROM {sales_table}"
+            df = pd.read_sql(query, conn)
+            
+            # تحويل التاريخ لنوع مناسب
+            df[date_col] = pd.to_datetime(df[date_col])
+
+            # --- منطقة الذكاء الاصطناعي (AI Logic) ---
+            # سنقوم هنا بحساب متوسط بسيط كمثال، ويمكننا تطويره لموديل معقد لاحقاً
+            # نتوقع مبيعات الغد بناءً على متوسط آخر 7 أيام
+            prediction_results = []
+            unique_products = df[p_id_col].unique()
+
+            for pid in unique_products:
+                product_data = df[df[p_id_col] == pid]
+                
+                # حساب المتوسط (التوقع)
+                avg_sales = product_data[qty_col].mean()
+                
+                # حساب درجة الثقة بناءً على التباين في البيانات
+                # إذا كان الانحراف المعياري صغيراً مقارنة بالمتوسط، فالثقة عالية
+                if len(product_data) > 1:
+                    std_dev = product_data[qty_col].std()
+                    # معادلة بسيطة: الثقة تقل كلما زاد التذبذب
+                    confidence = max(0, min(100, 100 - (std_dev / (avg_sales + 1) * 100)))
+                else:
+                    confidence = 50  # ثقة متوسطة إذا كانت البيانات قليلة جداً
+
+                target_date = datetime.now() + timedelta(days=1)
+                # إضافة درجة الثقة للقائمة
+                prediction_results.append((pid, target_date, avg_sales, confidence))
+
+            # 4. حفظ التوقعات مع درجة الثقة
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM AI_Predictions") 
+            
+            for pid, t_date, p_qty, conf in prediction_results:
+                safe_pid = int(pid)
+                safe_p_qty = float(p_qty)
+                safe_conf = float(conf) # تحويل الثقة لرقم عشري
+                
+                cursor.execute("""
+                    INSERT INTO AI_Predictions (ProductID, TargetDate, PredictedQty, ConfidenceScore)
+                    VALUES (?, ?, ?, ?)""", 
+                    (safe_pid, t_date, safe_p_qty, safe_conf))
+            conn.commit()
+            print("✅ مبروك! تم تحديث التوقعات الذكية بنجاح في قاعدة البيانات.")
+        except Exception as e:
+            print(f"❌ خطأ في محرك الذكاء الاصطناعي: {e}")
+        finally:
+            if 'conn' in locals(): conn.close()
+
+    def analyze_inventory_risks(conn, mapping):
+        cursor = conn.cursor()
+        
+        # 1. جلب المخزون الحالي (من جدول الدفعات)
+        # سنفترض وجود جدول Inventory_Batches الذي أنشأناه سابقاً
+        query_stock = f"SELECT ProductID, SUM(Quantity) as TotalQty, MIN(ExpiryDate) as NearExpiry FROM Inventory_Batches GROUP BY ProductID"
+        df_stock = pd.read_sql(query_stock, conn)
+
+        # 2. جلب التوقعات التي حسبناها لتوّنا
+        query_preds = "SELECT ProductID, PredictedQty, ConfidenceScore FROM AI_Predictions"
+        df_preds = pd.read_sql(query_preds, conn)
+
+        # دمج البيانات للتحليل
+        analysis = pd.merge(df_stock, df_preds, on='ProductID', how='inner')
+
+        alerts = []
+        for index, row in analysis.iterrows():
+            # --- خوارزمية النقص (Out of Stock) ---
+            # إذا كان المخزون يكفي لأقل من 3 أيام بناءً على التوقع
+            if row['TotalQty'] < (row['PredictedQty'] * 3):
+                alerts.append({
+                    'pid': row['ProductID'],
+                    'type': 'SHORTAGE',
+                    'msg': f"خطر نقص: المخزون الحالي {row['TotalQty']} لا يكفي لـ 3 أيام."
+                })
+
+            # --- خوارزمية الهوالك (Waste Risk) ---
+            # إذا كانت الصلاحية تنتهي خلال 7 أيام والكمية أكبر من المتوقع بيعه
+            days_to_expiry = (pd.to_datetime(row['NearExpiry']) - datetime.now()).days
+            if days_to_expiry < 7 and row['TotalQty'] > (row['PredictedQty'] * days_to_expiry):
+                waste_qty = row['TotalQty'] - (row['PredictedQty'] * days_to_expiry)
+                alerts.append({
+                    'pid': row['ProductID'],
+                    'type': 'WASTE',
+                    'msg': f"خطر هالك: متبقي {days_to_expiry} أيام، يتوقع هدر {round(waste_qty, 2)} قطعة."
+                })
+
+        # 3. حفظ التنبيهات في جدول Alerts (سنحتاج لإنشائه في SQL)
+        for alert in alerts:
+            cursor.execute("""
+                INSERT INTO Inventory_Alerts (ProductID, AlertType, Message, CreatedAt)
+                VALUES (?, ?, ?, GETDATE())""", 
+                (int(alert['pid']), alert['type'], alert['msg']))
+        
+        conn.commit()
+
+    def analyze_dead_stock(conn, mapping):
+        cursor = conn.cursor()
+        
+        # 1. جلب آخر تاريخ بيع لكل منتج
+        sales_table = mapping['Tables']['Sales']
+        p_id_col = mapping['Columns']['ProductId']
+        date_col = mapping['Columns']['SaleDate']
+        
+        query_last_sale = f"""
+            SELECT {p_id_col}, MAX({date_col}) as LastSaleDate 
+            FROM {sales_table} 
+            GROUP BY {p_id_col}
+        """
+        df_last_sales = pd.read_sql(query_last_sale, conn)
+        
+        # 2. تحديد المنتجات الراكدة (مثلاً لم تُبع منذ 15 يوماً)
+        today = datetime.now()
+        dead_stock_threshold = 15 
+        
+        for index, row in df_last_sales.iterrows():
+            days_since_last_sale = (today - pd.to_datetime(row['LastSaleDate'])).days
+            
+            if days_since_last_sale > dead_stock_threshold:
+                cursor.execute("""
+                    INSERT INTO Inventory_Alerts (ProductID, AlertType, Message, CreatedAt)
+                    VALUES (?, 'DEAD_STOCK', ?, GETDATE())""", 
+                    (int(row[p_id_col]), f"منتج راكد: لم يتم بيع أي قطعة منذ {days_since_last_sale} يوماً."))
+        
+        conn.commit()            
+
+    if __name__ == "__main__":
+        run_ai_prediction()

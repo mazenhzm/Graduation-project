@@ -1,0 +1,6 @@
+@SmartDecisionAPI_HostAddress = http://localhost:5178
+
+GET {{SmartDecisionAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

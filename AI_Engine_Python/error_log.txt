@@ -1,0 +1,1 @@
+('42000', '[42000] [Microsoft][ODBC SQL Server Driver][SQL Server]Cannot open database "SupermarketDB" requested by the login. The login failed. (4060) (SQLDriverConnect); [42000] [Microsoft][ODBC SQL Server Driver][SQL Server]Cannot open database "SupermarketDB" requested by the login. The login failed. (4060)')
